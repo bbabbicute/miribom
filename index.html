@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미리봄 · 운전자 접근 알림</title>
+<style>
+:root{
+  --bg:#eef1f6;--card:#fff;--ink:#101828;--sub:#667085;--line:#e4e7ec;--brand:#2451e6;
+  --safe:#079455;--warn:#dc6803;--danger:#d92d20;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -12px rgba(16,24,40,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #84adff;outline-offset:2px}
+
+header{height:68px;display:flex;align-items:center;gap:12px;padding:0 28px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#2451e6,#5b8cff);display:grid;place-items:center;color:#fff;font-weight:800}
+header h1{font-size:19px;letter-spacing:-.02em}
+header p{font-size:13px;color:var(--sub)}
+.badge{margin-left:auto;font-size:12px;font-weight:600;color:#3538cd;background:#eef4ff;padding:6px 12px;border-radius:99px;white-space:nowrap}
+
+.tabs{display:none}
+main{display:grid;grid-template-columns:38fr 62fr;gap:24px;padding:24px 28px;max-width:1800px;margin:0 auto;align-items:start}
+
+/* 시민 앱 */
+.phone-wrap{display:flex;justify-content:center;position:sticky;top:20px}
+.phone{width:380px;max-width:100%;height:min(800px,calc(100vh - 116px));min-height:640px;background:#0b0f19;border-radius:52px;padding:11px;box-shadow:0 30px 60px -20px rgba(16,24,40,.45),inset 0 0 0 2px #344054}
+.screen{position:relative;height:100%;border-radius:42px;background:#f7f8fb;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;align-items:center;padding:12px 28px 6px;font-size:13px;font-weight:700}
+.notch{width:96px;height:26px;border-radius:99px;background:#0b0f19}
+.app{flex:1;overflow-y:auto;padding:8px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px}
+.label{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:8px}
+.score{display:flex;align-items:center;gap:16px}
+.ring{--p:55;--c:var(--warn);width:92px;height:92px;flex:none;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#eaecf0 0);display:grid;place-items:center}
+.ring b{width:74px;height:74px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:30px;letter-spacing:-.03em}
+.state{font-size:24px;font-weight:800;color:var(--c)}
+.state+p{font-size:13px;color:var(--sub);line-height:1.5}
+.approach{display:flex;gap:14px;align-items:center}
+.arrow{width:64px;height:64px;flex:none;border-radius:18px;display:grid;place-items:center;font-size:36px;font-weight:800;color:#fff;background:var(--c)}
+.approach strong{display:block;font-size:19px;line-height:1.35}
+.approach span{font-size:13px;color:var(--sub)}
+ol{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:8px}
+ol li{counter-increment:n;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+ol li::before{content:counter(n);width:24px;height:24px;flex:none;border-radius:8px;background:#eef4ff;color:var(--brand);display:grid;place-items:center;font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px;font-weight:700;font-size:14px}
+.btn:hover{background:#f2f4f7}
+.btn.primary{grid-column:1/-1;background:var(--brand);border-color:var(--brand);color:#fff;font-size:16px;padding:14px}
+.btn.primary:hover{background:#1d43c4}
+.hint{font-size:12px;color:var(--sub);text-align:center;min-height:18px}
+
+/* 긴급 경고 */
+.emergency{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;color:#fff;text-align:center;background:#d92d20;animation:flash 1s steps(1) infinite}
+.emergency.on{display:flex}
+.emergency .big-arrow{font-size:110px;line-height:1;font-weight:800}
+.emergency h2{font-size:42px}
+.emergency p{font-size:19px;font-weight:700;line-height:1.5}
+.emergency button{margin-top:12px;border:0;border-radius:14px;background:#fff;color:#b42318;font-weight:800;padding:14px 32px}
+@keyframes flash{50%{background:#7a0f08}}
+@media(prefers-reduced-motion:reduce){.emergency{animation:none}}
+
+/* 분석 상황판 */
+.board{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-width:0}
+.wide{grid-column:1/-1}
+.board .card{padding:20px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.head h3{font-size:16px;letter-spacing:-.01em}
+.head small{font-size:12px;color:var(--sub)}
+.seg{display:flex;background:#f2f4f7;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.summary h2{font-size:17px}
+.summary p{font-size:13px;color:var(--sub);margin-top:2px}
+svg{display:block;width:100%;height:auto;border-radius:14px;background:#f2f4f8}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--sub)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.bar{margin-bottom:14px}
+.bar div{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+.track{height:10px;border-radius:99px;background:#eaecf0;overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;transition:width .3s}
+.conf{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;font-size:13px;font-weight:600}
+.reason{font-size:18px;font-weight:700;line-height:1.55;margin-bottom:12px}
+.facts{list-style:none;font-size:13px;color:var(--sub);line-height:1.9}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 24px}
+.ctl label,.ctl .name{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:8px}
+.ctl input{width:100%;accent-color:var(--brand)}
+.ctl .seg button{padding:7px 4px}
+footer{grid-column:1/-1;font-size:12px;color:var(--sub);line-height:1.7}
+
+@media(max-width:1300px){.controls{grid-template-columns:1fr 1fr}.board>.half{grid-column:1/-1}}
+
+/* 좁은 화면: 위쪽 탭 */
+@media(max-width:900px){
+  header{height:60px;padding:0 16px}
+  header p{display:none}
+  .tabs{display:block;position:sticky;top:0;z-index:10;background:var(--card);padding:8px 16px;border-bottom:1px solid var(--line)}
+  .tabs .seg button{padding:10px;font-size:14px}
+  .tabs .alerting::after{content:" ●";color:var(--danger)}
+  main{display:block;padding:14px}
+  .phone-wrap{position:static}
+  .phone{width:100%;max-width:480px;height:auto;min-height:0;background:none;box-shadow:none;padding:0;border-radius:0}
+  .screen{background:none;border-radius:20px;height:auto;min-height:calc(100vh - 150px)}
+  .status{display:none}
+  .app{overflow:visible;padding:0}
+  .board{grid-template-columns:1fr}
+  .controls{grid-template-columns:1fr}
+  main>[data-view]:not(.active){display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" aria-hidden="true">미</div>
+  <div>
+    <h1>미리봄</h1>
+    <p>다가오기 전에, 어느 쪽에서 얼마나 위험한지 알려드려요</p>
+  </div>
+  <span class="badge">가상 자료 시연</span>
+</header>
+
+<nav class="tabs" aria-label="화면 전환">
+  <div class="seg">
+    <button data-tab="app" aria-pressed="true">시민 앱</button>
+    <button data-tab="board" aria-pressed="false" id="boardTab">AI 분석판</button>
+  </div>
+</nav>
+
+<main>
+  <!-- 왼쪽: 시민 앱 -->
+  <section class="phone-wrap active" data-view="app" aria-label="시민 앱 화면">
+    <div class="phone">
+      <div class="screen">
+        <div class="status"><span id="clock">18:24</span><span class="notch"></span><span>LTE ▮</span></div>
+        <div class="app">
+          <div class="card">
+            <div class="label">현재 안전 점수</div>
+            <div class="score">
+              <div class="ring" id="ring"><b id="score">55</b></div>
+              <div><div class="state" id="state">주의</div><p id="stateText">왼쪽을 살피며 천천히 가세요</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="label">접근 알림</div>
+            <div class="approach">
+              <div class="arrow" id="arrow" aria-hidden="true">←</div>
+              <div><strong id="alertTitle">왼쪽 45m, 전동킥보드 접근</strong><span id="alertSub">시속 25km · 접근 확실</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="label">지금 할 행동 3가지</div>
+            <ol id="todo"><li>속도 줄이기</li><li>왼쪽 살피기</li><li>멈출 준비하기</li></ol>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="start">🔊 안내 시작</button>
+            <button class="btn" id="again">다시 듣기</button>
+            <button class="btn" id="wrong">잘못된 알림</button>
+          </div>
+          <p class="hint" id="hint" aria-live="polite">운전 중에는 거치대에 두고 사용하세요</p>
+        </div>
+        <div class="emergency" id="emergency" role="alertdialog" aria-label="긴급 경고">
+          <div class="big-arrow" id="bigArrow" aria-hidden="true">←</div>
+          <h2>멈추세요!</h2>
+          <p id="emergencyText">왼쪽에서 전동킥보드 접근</p>
+          <button id="dismiss">확인했어요</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 오른쪽: AI 분석 상황판 -->
+  <section class="board" data-view="board" aria-label="AI 도시 분석 상황판">
+    <div class="card wide summary">
+      <div><h2>AI 도시 분석 상황판</h2><p>왜 이렇게 판단했는지 그대로 보여드려요</p></div>
+      <div class="seg" aria-label="상황 바로 보기">
+        <button data-preset="safe" aria-pressed="false">안전</button>
+        <button data-preset="caution" aria-pressed="true">주의</button>
+        <button data-preset="danger" aria-pressed="false">긴급</button>
+      </div>
+    </div>
+
+    <div class="card half">
+      <div class="head"><h3>주변 지도</h3><small>가장 위험한 1대 강조</small></div>
+      <svg viewBox="0 0 400 320" role="img" aria-label="내 차 주변의 킥보드와 자전거 위치">
+        <path d="M165 0h70v320h-70zM0 125h400v70H0z" fill="#fff"/>
+        <path d="M200 0v320M0 160h400" stroke="#d0d5dd" stroke-width="2" stroke-dasharray="8 8"/>
+        <path d="M200 140V20" stroke="#2451e6" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+        <g fill="#98a2b3"><circle cx="338" cy="62" r="6"/><circle cx="66" cy="272" r="6"/></g>
+        <line id="path" stroke-width="3" stroke-dasharray="6 5"/>
+        <g id="rider"><circle r="20" opacity=".2"/><circle r="10" stroke="#fff" stroke-width="3"/></g>
+        <text id="riderLabel" font-size="13" font-weight="700" text-anchor="middle" fill="#101828" stroke="#fff" stroke-width="4" paint-order="stroke"></text>
+        <rect x="188" y="140" width="24" height="42" rx="8" fill="#2451e6"/>
+        <rect x="192" y="147" width="16" height="10" rx="3" fill="#dbe6ff"/>
+      </svg>
+      <div class="legend"><span><i style="background:#2451e6"></i>내 차</span><span><i id="riderDot"></i>접근 중인 1대</span><span><i style="background:#98a2b3"></i>주변 기기</span></div>
+    </div>
+
+    <div class="card half">
+      <div class="head"><h3>전공 점수표</h3><small>위험 점수 (높을수록 위험)</small></div>
+      <div id="bars"></div>
+      <div class="conf"><span>판단 확실도</span><span id="conf">높음</span></div>
+    </div>
+
+    <div class="card wide">
+      <div class="head"><h3>AI 판단 이유</h3><small>안전 점수 = 100 − 위험 점수의 합</small></div>
+      <p class="reason" id="reason"></p>
+      <ul class="facts" id="facts"></ul>
+    </div>
+
+    <div class="card wide">
+      <div class="head"><h3>현장 상황 조절</h3><small>값을 바꾸면 두 화면이 함께 바뀝니다</small></div>
+      <div class="controls">
+        <div class="ctl"><label for="dist">거리 <output id="distOut"></output></label><input type="range" id="dist" min="5" max="100" step="5"></div>
+        <div class="ctl"><label for="speed">가까워지는 속도 <output id="speedOut"></output></label><input type="range" id="speed" min="0" max="50" step="1"></div>
+        <div class="ctl"><label for="err">위치 오차 <output id="errOut"></output></label><input type="range" id="err" min="0" max="15" step="1"></div>
+        <div class="ctl"><span class="name">방향</span><div class="seg" data-key="dir"><button data-v="left">왼쪽</button><button data-v="right">오른쪽</button><button data-v="front">앞</button><button data-v="rear">뒤</button></div></div>
+        <div class="ctl"><span class="name">이동 경로</span><div class="seg" data-key="route"><button data-v="30">겹침</button><button data-v="15">가까움</button><button data-v="0">떨어짐</button></div></div>
+        <div class="ctl"><span class="name">시야</span><div class="seg" data-key="view"><button data-v="20">가림</button><button data-v="10">일부 가림</button><button data-v="0">잘 보임</button></div></div>
+      </div>
+    </div>
+
+    <footer>모든 위치와 속도는 가상 자료입니다. 점수 기준은 시연을 위해 정한 값이며, 검증된 사고 예측 기준이 아닙니다.</footer>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const all = q => [...document.querySelectorAll(q)];
+
+const PRESETS = {
+  safe:    {dist:90, speed:10, err:2, dir:'left', route:0,  view:0},
+  caution: {dist:45, speed:25, err:2, dir:'left', route:30, view:10},
+  danger:  {dist:15, speed:25, err:2, dir:'left', route:30, view:10},
+};
+const DIRS = {
+  left:  {name:'왼쪽', arrow:'←', x:-1, y:0},
+  right: {name:'오른쪽', arrow:'→', x:1, y:0},
+  front: {name:'앞쪽', arrow:'↑', x:0, y:-1},
+  rear:  {name:'뒤쪽', arrow:'↓', x:0, y:1},
+};
+const LEVELS = {
+  safe:    {name:'안전', color:'#079455', text:'지금은 편안하게 가셔도 돼요'},
+  caution: {name:'주의', color:'#dc6803', text:'주변을 살피며 천천히 가세요'},
+  danger:  {name:'위험', color:'#d92d20', text:'바로 속도를 줄여 주세요'},
+};
+
+let s = {...PRESETS.caution};
+let voiceOn = false, dismissed = false, spokenKey = '', wrongCount = 0, now;
+
+function analyze() {
+  const sec = s.speed > 0 ? s.dist / (s.speed / 3.6) : Infinity;
+  const time = sec <= 3 ? 50 : sec <= 6 ? 35 : sec <= 10 ? 15 : 0;
+  const score = 100 - time - s.route - s.view;
+  const emergency = sec <= 3 && s.route === 30;
+  const level = emergency || score < 40 ? 'danger' : score < 70 ? 'caution' : 'safe';
+  const conf = s.err <= 3 ? '높음' : s.err <= 8 ? '보통' : '낮음';
+  return {sec, time, score, emergency, level, conf, d:DIRS[s.dir]};
+}
+
+function sentence() {
+  const {d, level, emergency, conf} = now;
+  const word = conf === '낮음' ? '접근 가능성이 있어요' : '접근 중이에요';
+  if (emergency) return `멈추세요! ${d.name}에서 킥보드 ${word}.`;
+  if (level === 'safe') return '지금은 안전합니다.';
+  return `${d.name}에서 킥보드 ${word}. 속도를 줄이세요.`;
+}
+
+function speak() {
+  if (!voiceOn || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(sentence());
+  u.lang = 'ko-KR';
+  u.rate = 1.15;
+  speechSynthesis.speak(u);
+}
+
+function render() {
+  now = analyze();
+  const {sec, time, score, emergency, level, conf, d} = now;
+  const L = LEVELS[level];
+  const low = conf === '낮음';
+  const secText = sec === Infinity ? '가까워지지 않음' : `약 ${sec.toFixed(1)}초`;
+
+  // 시민 앱
+  $('ring').style.setProperty('--p', score);
+  $('ring').style.setProperty('--c', L.color);
+  $('score').textContent = score;
+  $('state').textContent = L.name;
+  $('state').style.color = L.color;
+  $('stateText').textContent = L.text;
+  $('arrow').textContent = d.arrow;
+  $('arrow').style.background = L.color;
+  $('alertTitle').textContent = `${d.name} ${s.dist}m, 전동킥보드 ${s.speed === 0 ? '대기' : low ? '접근 가능성' : '접근'}`;
+  $('alertSub').textContent = `시속 ${s.speed}km · 판단 확실도 ${conf}`;
+  const todo = level === 'safe' ? ['지금 속도 유지하기', '전방 계속 보기', '골목에서는 천천히']
+    : emergency ? ['브레이크 밟기', '완전히 멈추기', `${d.name} 확인하기`]
+    : ['속도 줄이기', `${d.name} 살피기`, '멈출 준비하기'];
+  $('todo').innerHTML = todo.map(t => `<li>${t}</li>`).join('');
+
+  if (!emergency) dismissed = false;
+  $('emergency').classList.toggle('on', emergency && !dismissed);
+  $('bigArrow').textContent = d.arrow;
+  $('emergencyText').innerHTML = `${d.name} ${s.dist}m<br>전동킥보드 ${low ? '접근 가능성' : '접근'}`;
+  $('boardTab').textContent = 'AI 분석판';
+  document.querySelector('[data-tab=app]').classList.toggle('alerting', emergency);
+
+  // 지도
+  const r = 45 + s.dist, x = 200 + d.x * Math.min(r * 1.25, 175), y = 160 + d.y * Math.min(r, 130);
+  $('rider').setAttribute('transform', `translate(${x} ${y})`);
+  $('rider').setAttribute('fill', L.color);
+  Object.entries({x1:x, y1:y, x2:200 + d.x * 16, y2:161 + d.y * 25, stroke:L.color})
+    .forEach(([k, v]) => $('path').setAttribute(k, v));
+  $('riderLabel').textContent = `킥보드 ${s.dist}m`;
+  $('riderLabel').setAttribute('x', Math.max(46, Math.min(354, x)));
+  $('riderLabel').setAttribute('y', y > 60 ? y - 26 : y + 36);
+  $('riderDot').style.background = L.color;
+
+  // 점수표와 이유
+  $('bars').innerHTML = [['만나기까지 남은 시간', time, 50], ['이동 경로 겹침', s.route, 30], ['시야 가림', s.view, 20]]
+    .map(([n, v, max]) => `<div class="bar"><div><span>${n}</span><span>${v} / ${max}</span></div><div class="track"><i style="width:${v / max * 100}%;background:${L.color}"></i></div></div>`).join('');
+  $('conf').textContent = `${conf} (오차 ${s.err}m)`;
+  const as = level === 'caution' ? '로' : '으로';
+  const route = s.route === 30 ? '경로가 겹쳐' : s.route === 15 ? '경로가 가까워' : '경로가 떨어져';
+  $('reason').textContent = emergency
+    ? `${secText.replace('약 ', '')} 안에 만날 수 있고 경로가 겹쳐 긴급 경고를 보냅니다.`
+    : sec === Infinity ? `가까워지지 않고 있어 '${L.name}'${as} 판단했습니다.`
+    : `${d.name} 킥보드와의 거리를 계산하면 ${secText} 뒤 만날 수 있고, ${route} '${L.name}'${as} 판단했습니다.`;
+  $('facts').innerHTML = [
+    `남은 시간 계산: 거리 ${s.dist}m ÷ 시속 ${s.speed}km = ${secText}`,
+    `안전 점수: 100 − (${time} + ${s.route} + ${s.view}) = ${score}점`,
+    low ? '위치 오차가 커서 "접근 가능성"으로 안내합니다.' : `위치 오차 ${s.err}m: 판단 확실도 ${conf}`,
+  ].map(t => `<li>${t}</li>`).join('');
+
+  // 조절 막대
+  for (const k of ['dist', 'speed', 'err']) $(k).value = s[k];
+  $('distOut').textContent = `${s.dist}m`;
+  $('speedOut').textContent = `${s.speed}km/h`;
+  $('errOut').textContent = `${s.err}m`;
+  all('.seg[data-key]').forEach(g => [...g.children].forEach(b =>
+    b.setAttribute('aria-pressed', String(s[g.dataset.key]) === b.dataset.v)));
+  all('[data-preset]').forEach(b => b.setAttribute('aria-pressed',
+    Object.entries(PRESETS[b.dataset.preset]).every(([k, v]) => s[k] === v)));
+
+  // 위험 단계나 방향이 바뀔 때만 음성 안내
+  const key = `${level}-${emergency}-${s.dir}`;
+  if (key !== spokenKey) { spokenKey = key; speak(); }
+}
+
+all('[data-preset]').forEach(b => b.onclick = () => { s = {...PRESETS[b.dataset.preset]}; dismissed = false; render(); });
+for (const k of ['dist', 'speed', 'err']) $(k).oninput = e => { s[k] = +e.target.value; render(); };
+all('.seg[data-key]').forEach(g => g.onclick = e => {
+  const v = e.target.dataset.v;
+  if (v === undefined) return;
+  s[g.dataset.key] = g.dataset.key === 'dir' ? v : +v;
+  render();
+});
+
+$('start').onclick = () => {
+  if (!window.speechSynthesis) { $('hint').textContent = '이 브라우저는 음성 안내를 지원하지 않아요'; return; }
+  voiceOn = true;
+  $('start').textContent = '🔊 안내 중';
+  speak();
+};
+$('again').onclick = () => { if (voiceOn) speak(); else $('hint').textContent = '먼저 [안내 시작]을 눌러 주세요'; };
+$('wrong').onclick = () => { $('hint').textContent = `알려주셔서 고마워요. 이번 시연에서 ${++wrongCount}건 기록했어요`; };
+$('dismiss').onclick = () => { dismissed = true; render(); };
+
+all('[data-tab]').forEach(b => b.onclick = () => {
+  all('[data-tab]').forEach(t => t.setAttribute('aria-pressed', t === b));
+  all('[data-view]').forEach(v => v.classList.toggle('active', v.dataset.view === b.dataset.tab));
+  scrollTo(0, 0);
+});
+
+const tick = () => $('clock').textContent = new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit', hour12:false});
+tick();
+setInterval(tick, 30000);
+render();
+</script>
+</body>
+</html>
